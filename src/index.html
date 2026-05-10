@@ -58,6 +58,8 @@
               <option value="turnover">成交额</option>
               <option value="change20d">60日涨幅</option>
               <option value="changePct">今日涨幅</option>
+              <option value="turnoverRate">换手率</option>
+              <option value="volumeRatio">量比</option>
               <option value="pe">市盈率</option>
               <option value="marketCap">总市值</option>
             </select>
@@ -66,7 +68,10 @@
 
         <div id="warnings" class="warnings" aria-live="polite"></div>
         <div id="chips" class="chips" aria-live="polite"></div>
-        <div id="results" class="results"></div>
+        <div class="results-scroll">
+          <div id="sortBar" class="sort-bar" aria-label="排序"></div>
+          <div id="results" class="results"></div>
+        </div>
       </section>
     </main>
 

@@ -11,8 +11,23 @@ const elements = {
   sourceInfo: document.querySelector("#sourceInfo"),
   warnings: document.querySelector("#warnings"),
   chips: document.querySelector("#chips"),
+  sortBar: document.querySelector("#sortBar"),
   results: document.querySelector("#results")
 };
+
+let sortState = { field: null, direction: "desc" };
+let lastResults = [];
+
+const SORT_COLUMNS = [
+  { label: "股票名称", field: "name" },
+  { label: "现价", field: "price" },
+  { label: "今日涨幅", field: "changePct" },
+  { label: "市盈率", field: "pe" },
+  { label: "成交额", field: "turnover" },
+  { label: "换手率", field: "turnoverRate" },
+  { label: "量比", field: "volumeRatio" },
+  { label: "60日涨幅", field: "change20d" }
+];
 
 async function runSearch() {
   setLoading(true);
@@ -77,13 +92,16 @@ function renderWarnings(warnings) {
 }
 
 function renderResults(result) {
-  elements.resultCount.textContent = `${result.length} 只匹配`;
-  if (!result.length) {
+  lastResults = result;
+  renderSortBar();
+  const sorted = sortResults(result, sortState.field, sortState.direction);
+  elements.resultCount.textContent = `${sorted.length} 只匹配`;
+  if (!sorted.length) {
     elements.results.innerHTML = `<div class="empty-state">没有找到匹配股票，试着放宽估值、行业或成交额条件。</div>`;
     return;
   }
 
-  elements.results.innerHTML = result
+  elements.results.innerHTML = sorted
     .slice(0, 80)
     .map(
       (stock) => `
@@ -96,6 +114,8 @@ function renderResults(result) {
           ${metric("今日", formatPct(stock.changePct), stock.changePct >= 0 ? "positive" : "negative")}
           ${metric("市盈率", formatNumber(stock.pe))}
           ${metric("成交额", `${formatNumber(stock.turnover)}亿`)}
+          ${metric("换手率", formatPct(stock.turnoverRate))}
+          ${metric("量比", formatNumber(stock.volumeRatio))}
           ${metric("60日", formatPct(stock.change20d), stock.change20d >= 0 ? "positive" : "negative")}
           <div class="tags">${stock.industries.map((tag) => `<span class="tag">${tag}</span>`).join("")}</div>
         </article>
@@ -119,6 +139,49 @@ function formatNumber(value) {
 
 function formatPct(value) {
   return value === undefined || value === null ? "暂无" : `${value}%`;
+}
+
+function renderSortBar() {
+  if (!lastResults.length) {
+    elements.sortBar.innerHTML = "";
+    return;
+  }
+  elements.sortBar.innerHTML = SORT_COLUMNS.map((col) => {
+    const active = sortState.field === col.field ? " active" : "";
+    const arrow = active ? (sortState.direction === "asc" ? " ↑" : " ↓") : "";
+    return `<button class="sort-col${active}" data-field="${col.field}">${col.label}${arrow}</button>`;
+  }).join("");
+
+  elements.sortBar.querySelectorAll(".sort-col").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const field = btn.dataset.field;
+      if (sortState.field === field) {
+        sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+      } else {
+        sortState.field = field;
+        sortState.direction = "asc";
+      }
+      renderResults(lastResults);
+    });
+  });
+}
+
+function sortResults(results, field, direction) {
+  if (!field) return results;
+  const sorted = [...results].sort((a, b) => {
+    const aVal = a[field];
+    const bVal = b[field];
+    const aNull = aVal === undefined || aVal === null;
+    const bNull = bVal === undefined || bVal === null;
+    if (aNull && bNull) return 0;
+    if (aNull) return 1;
+    if (bNull) return -1;
+    if (typeof aVal === "string") {
+      return direction === "asc" ? aVal.localeCompare(bVal, "zh") : bVal.localeCompare(aVal, "zh");
+    }
+    return direction === "asc" ? aVal - bVal : bVal - aVal;
+  });
+  return sorted;
 }
 
 function setLoading(isLoading) {

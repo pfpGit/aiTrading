@@ -17,7 +17,9 @@ const marketKeywords = {
   创业板: ["创业板"],
   科创板: ["科创板"],
   沪市: ["沪市"],
-  深市: ["深市"]
+  深市: ["深市"],
+  沪深: ["沪市", "深市"],
+  主板: ["沪市", "深市"]
 };
 
 export function parseQuery(prompt, formValues = {}) {

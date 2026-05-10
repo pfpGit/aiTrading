@@ -1,0 +1,11 @@
+{
+  "name": "ashare-stock-finder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "refresh:data": "node scripts/refresh-eastmoney-cache.js",
+    "test": "node tests/filter.test.js && node tests/eastmoney.test.js && node tests/api.test.js"
+  }
+}

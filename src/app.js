@@ -45,7 +45,8 @@ async function runSearch() {
           minRoe: elements.minRoe.value,
           minTurnover: elements.minTurnover.value
         },
-        sortBy: elements.sortBy.value
+        sortBy: elements.sortBy.value,
+        forceRefresh: true
       })
     });
 

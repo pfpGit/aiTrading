@@ -46,7 +46,9 @@ async function loadStockUniverse(options = {}) {
     };
   }
 
-  return fetchEastmoneyAshareStocks();
+  return fetchEastmoneyAshareStocks({
+    cacheMs: options.forceRefresh ? 0 : undefined
+  });
 }
 
 async function handleFilterRequest(req, res, options = {}) {

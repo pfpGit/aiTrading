@@ -30,7 +30,8 @@ export function parseQuery(prompt, formValues = {}) {
     markets: [],
     minChangePct: undefined,
     maxChangePct: undefined,
-    minChange20d: undefined
+    minChange20d: undefined,
+    excludeST: false
   };
 
   applyNumberRule(text, criteria, "maxPe", [
@@ -86,6 +87,11 @@ export function parseQuery(prompt, formValues = {}) {
     }
   }
 
+  // ST exclusion: "非st", "不含st", "剔除st"
+  if (/(?:非|不含|剔除|去掉|去除|排除|不要)\s*st/i.test(text) || /st\s*(?:除外|排除)/i.test(text)) {
+    criteria.excludeST = true;
+  }
+
   // Industry keywords
   for (const word of Object.keys(industryAliases)) {
     if (text.includes(word) && !criteria.industries.includes(word)) {
@@ -107,7 +113,8 @@ export function filterStocks(stockList, criteria, sortBy = "score") {
         passMin(stock.turnover, criteria.minTurnover) &&
         passMin(stock.changePct, criteria.minChangePct) &&
         passMax(stock.changePct, criteria.maxChangePct) &&
-        passMin(stock.change20d, criteria.minChange20d)
+        passMin(stock.change20d, criteria.minChange20d) &&
+        (!criteria.excludeST || !isST(stock))
       );
     })
     .map((stock) => ({ ...stock, score: scoreStock(stock, criteria) }));
@@ -133,6 +140,7 @@ export function describeCriteria(criteria) {
     chips.push(`今日涨幅 ≤ ${criteria.maxChangePct}%`);
   }
   if (criteria.minChange20d !== undefined) chips.push("60日涨幅为正");
+  if (criteria.excludeST) chips.push("剔除ST");
   return chips;
 }
 
@@ -164,6 +172,10 @@ function matchesMarket(stock, markets) {
     const aliases = marketKeywords[keyword] || [keyword];
     return aliases.some((alias) => stock.market === alias);
   });
+}
+
+function isST(stock) {
+  return /^\*?ST/i.test(stock.name);
 }
 
 function scoreStock(stock, criteria) {
